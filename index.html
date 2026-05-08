@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#2E7D32"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Dépense P+P"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Dépense P+P</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --vert: #2E7D32; --vert-clair: #43A047; --vert-bg: #E8F5E9;
+  --orange: #E65100; --orange-clair: #FF6D00; --orange-bg: #FFF3E0;
+  --rouge: #C62828; --rouge-vif: #D50000; --jaune: #F9A825;
+  --blanc: #FFFFFF; --gris-clair: #F5F5F5; --gris: #9E9E9E;
+  --gris-fonce: #424242; --noir: #212121;
+  --shadow: 0 2px 12px rgba(0,0,0,0.10); --radius: 14px; --radius-sm: 8px;
+  --font: 'Nunito', sans-serif; --font-titre: 'Playfair Display', serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--blanc); color: var(--noir); min-height: 100vh; }
+#accueil { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 20px; background: linear-gradient(160deg, #f9fbe7 0%, #e8f5e9 50%, #fff8e1 100%); }
+.accueil-logo { display: flex; align-items: flex-start; margin-bottom: 8px; }
+.accueil-logo .lettre-d { font-family: var(--font-titre); font-size: 96px; color: var(--rouge-vif); line-height: 1; }
+.accueil-logo .lettre-plus { font-size: 40px; color: var(--vert); font-weight: 900; margin-top: 8px; }
+.accueil-titre { font-family: var(--font-titre); font-size: 32px; color: var(--vert); margin-bottom: 6px; text-align: center; }
+.accueil-sous-titre { font-size: 13px; color: var(--gris); margin-bottom: 48px; text-align: center; }
+.accueil-tuiles { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 360px; }
+.tuile { background: var(--blanc); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px 24px; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; text-align: center; }
+.tuile:active { transform: scale(0.97); }
+.tuile-perso { border-color: var(--vert-clair); }
+.tuile-pro { border-color: var(--orange); }
+.tuile-emoji { font-size: 40px; margin-bottom: 10px; }
+.tuile-label { font-family: var(--font-titre); font-size: 22px; font-weight: 700; color: var(--vert); }
+.tuile-pro .tuile-label { color: var(--orange); }
+.tuile-desc { font-size: 13px; color: var(--gris); margin-top: 4px; }
+.accueil-footer { margin-top: 48px; text-align: center; font-size: 11px; color: var(--gris); }
+#app { display: none; min-height: 100vh; flex-direction: column; }
+.app-header { background: var(--vert); color: var(--blanc); padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 100; }
+.app-header.pro-mode { background: var(--orange); }
+.btn-back { background: rgba(255,255,255,0.2); border: none; color: var(--blanc); width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.app-header-titre { font-family: var(--font-titre); font-size: 20px; font-weight: 700; flex: 1; }
+.app-header-mois { font-size: 12px; opacity: 0.85; background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 20px; }
+.tabs-bar { display: flex; background: var(--blanc); border-bottom: 2px solid var(--vert-bg); position: sticky; top: 60px; z-index: 99; overflow-x: auto; scrollbar-width: none; }
+.tabs-bar.pro-mode { border-color: var(--orange-bg); }
+.tab-btn { flex: 1; min-width: 80px; padding: 12px 6px; background: none; border: none; font-family: var(--font); font-size: 11px; font-weight: 700; color: var(--gris); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+.tab-btn.active { color: var(--vert); border-bottom-color: var(--vert); }
+.tabs-bar.pro-mode .tab-btn.active { color: var(--orange); border-bottom-color: var(--orange); }
+.tab-content { display: none; padding: 16px; flex: 1; }
+.tab-content.active { display: block; }
+.card { background: var(--blanc); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 16px; }
+.card-titre { font-family: var(--font-titre); font-size: 16px; color: var(--vert); margin-bottom: 12px; font-weight: 700; }
+.pro-mode .card-titre { color: var(--orange); }
+.epargne-box { background: linear-gradient(135deg, var(--vert-bg), #c8e6c9); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; border: 1.5px solid var(--vert-clair); position: relative; }
+.pro-mode .epargne-box { background: linear-gradient(135deg, var(--orange-bg), #ffe0b2); border-color: var(--orange); }
+.epargne-label { font-size: 12px; color: var(--vert); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.pro-mode .epargne-label { color: var(--orange); }
+.epargne-montant { font-family: var(--font-titre); font-size: 28px; color: var(--vert); font-weight: 700; }
+.pro-mode .epargne-montant { color: var(--orange); }
+.epargne-lock { position: absolute; top: 12px; right: 12px; font-size: 18px; opacity: 0.5; }
+.epargne-note { font-size: 11px; color: var(--gris); margin-top: 4px; }
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 12px; font-weight: 700; color: var(--vert); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+.pro-mode .form-label { color: var(--orange); }
+.form-input, .form-select, .form-textarea { width: 100%; padding: 11px 14px; border: 1.5px solid #E0E0E0; border-radius: var(--radius-sm); font-family: var(--font); font-size: 15px; color: var(--noir); background: var(--blanc); transition: border 0.2s; appearance: none; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--vert); }
+.pro-mode .form-input:focus, .pro-mode .form-select:focus, .pro-mode .form-textarea:focus { border-color: var(--orange); }
+.form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232E7D32' stroke-width='2' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+.form-textarea { resize: vertical; min-height: 60px; }
+.btn-primary { width: 100%; padding: 13px; background: var(--vert); color: var(--blanc); border: none; border-radius: var(--radius-sm); font-family: var(--font); font-size: 15px; font-weight: 800; cursor: pointer; transition: background 0.2s; }
+.btn-primary:active { background: var(--vert-clair); }
+.pro-mode .btn-primary { background: var(--orange); }
+.pro-mode .btn-primary:active { background: var(--orange-clair); }
+.transaction-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--gris-clair); gap: 12px; }
+.transaction-item:last-child { border-bottom: none; }
+.trans-categorie-badge { background: var(--vert-bg); color: var(--vert); border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 700; white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.pro-mode .trans-categorie-badge { background: var(--orange-bg); color: var(--orange); }
+.trans-info { flex: 1; min-width: 0; }
+.trans-libelle { font-size: 14px; font-weight: 700; color: var(--noir); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trans-date { font-size: 11px; color: var(--gris); }
+.trans-montant { font-size: 16px; font-weight: 800; color: var(--rouge); white-space: nowrap; flex-shrink: 0; }
+.btn-icon { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; border-radius: 4px; flex-shrink: 0; }
+.cat-item { background: var(--blanc); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.07); border-left: 4px solid var(--vert-clair); }
+.cat-item.alarm-orange { border-left-color: var(--jaune); }
+.cat-item.alarm-rouge { border-left-color: var(--rouge); }
+.cat-item.alarm-rouge-vif { border-left-color: var(--rouge-vif); background: #fff3f3; }
+.cat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 4px; }
+.cat-nom { font-size: 14px; font-weight: 800; color: var(--noir); }
+.cat-plafond { font-size: 12px; color: var(--gris); }
+.cat-progress-bg { height: 6px; background: var(--gris-clair); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+.cat-progress-fill { height: 100%; border-radius: 3px; background: var(--vert-clair); transition: width 0.4s ease; }
+.cat-progress-fill.orange { background: var(--jaune); }
+.cat-progress-fill.rouge { background: var(--rouge); }
+.cat-progress-fill.rouge-vif { background: var(--rouge-vif); }
+.cat-stats { display: flex; justify-content: space-between; font-size: 12px; }
+.cat-reste { color: var(--vert); font-weight: 700; }
+.cat-reste.negatif { color: var(--rouge-vif); }
+.cat-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.btn-sm { padding: 4px 10px; border-radius: 5px; font-family: var(--font); font-size: 12px; font-weight: 700; cursor: pointer; border: 1.5px solid; }
+.btn-edit { color: var(--vert); border-color: var(--vert); background: none; }
+.btn-delete { color: var(--rouge); border-color: var(--rouge); background: none; }
+.pro-mode .btn-edit { color: var(--orange); border-color: var(--orange); }
+.dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.dash-kpi { background: var(--blanc); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; text-align: center; }
+.dash-kpi-label { font-size: 11px; color: var(--gris); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.dash-kpi-value { font-family: var(--font-titre); font-size: 18px; color: var(--vert); font-weight: 700; }
+.dash-kpi-value.rouge { color: var(--rouge-vif); }
+.pro-mode .dash-kpi-value { color: var(--orange); }
+.plafond-global { background: var(--blanc); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 16px; }
+.plafond-titre { font-size: 13px; font-weight: 700; color: var(--vert); margin-bottom: 10px; }
+.plafond-bar-bg { height: 10px; background: var(--gris-clair); border-radius: 5px; overflow: hidden; margin-bottom: 8px; }
+.plafond-bar-fill { height: 100%; border-radius: 5px; background: var(--vert-clair); transition: width 0.4s; }
+.plafond-bar-fill.orange { background: var(--jaune); }
+.plafond-bar-fill.rouge { background: var(--rouge); }
+.plafond-bar-fill.rouge-vif { background: var(--rouge-vif); }
+.plafond-infos { display: flex; justify-content: space-between; font-size: 12px; }
+.mois-precedent { background: var(--gris-clair); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: var(--gris-fonce); border-left: 3px solid var(--vert-clair); }
+.pro-mode .mois-precedent { border-left-color: var(--orange); }
+.archive-resume { background: var(--vert-bg); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px; }
+.pro-mode .archive-resume { background: var(--orange-bg); }
+.archive-resume-titre { font-weight: 800; font-size: 15px; color: var(--vert); margin-bottom: 8px; }
+.pro-mode .archive-resume-titre { color: var(--orange); }
+.archive-resume-ligne { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.btn-nouveau-mois { width: 100%; padding: 13px; background: none; color: var(--vert); border: 2px dashed var(--vert); border-radius: var(--radius-sm); font-family: var(--font); font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 8px; }
+.pro-mode .btn-nouveau-mois { color: var(--orange); border-color: var(--orange); }
+.export-btns { display: flex; gap: 10px; margin-top: 8px; }
+.btn-export { flex: 1; padding: 10px; border-radius: var(--radius-sm); font-family: var(--font); font-size: 13px; font-weight: 700; cursor: pointer; border: 1.5px solid; text-align: center; background: none; }
+.btn-export-json { color: var(--vert); border-color: var(--vert); }
+.btn-export-csv { color: var(--orange); border-color: var(--orange); }
+.btn-export-import { color: var(--gris-fonce); border-color: var(--gris); cursor: pointer; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+.modal-overlay.active { display: flex; }
+.modal-box { background: var(--blanc); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 380px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+.modal-titre { font-family: var(--font-titre); font-size: 18px; color: var(--vert); margin-bottom: 12px; }
+.modal-titre.alerte { color: var(--rouge-vif); }
+.modal-msg { font-size: 14px; color: var(--gris-fonce); margin-bottom: 20px; line-height: 1.6; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.btn-modal-cancel { padding: 10px 18px; border: 1.5px solid var(--gris); border-radius: 6px; background: none; font-family: var(--font); font-size: 14px; cursor: pointer; color: var(--gris-fonce); }
+.btn-modal-ok { padding: 10px 18px; border: none; border-radius: 6px; background: var(--vert); color: var(--blanc); font-family: var(--font); font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-modal-ok.danger { background: var(--rouge-vif); }
+.section-titre { font-family: var(--font-titre); font-size: 18px; color: var(--vert); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--vert-bg); }
+.pro-mode .section-titre { color: var(--orange); border-color: var(--orange-bg); }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--gris); }
+.empty-state-icon { font-size: 48px; margin-bottom: 12px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--noir); color: var(--blanc); padding: 12px 22px; border-radius: 24px; font-size: 14px; font-weight: 600; z-index: 300; transition: transform 0.3s; white-space: nowrap; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.vert { background: var(--vert); }
+.toast.rouge { background: var(--rouge-vif); }
+</style>
+</head>
+<body>
+
+<div id="accueil">
+  <div class="accueil-logo">
+    <span class="lettre-d">D</span><span class="lettre-plus">+</span>
+  </div>
+  <div class="accueil-titre">Dépense P+P</div>
+  <div class="accueil-sous-titre">Suivi personnel &amp; professionnel</div>
+  <div class="accueil-tuiles">
+    <div class="tuile tuile-perso" onclick="ouvrirModule('perso')">
+      <div class="tuile-emoji">🏠</div>
+      <div class="tuile-label">Dépenses Perso</div>
+      <div class="tuile-desc">Budget familial &amp; catégories</div>
+    </div>
+    <div class="tuile tuile-pro" onclick="ouvrirModule('pro')">
+      <div class="tuile-emoji">💼</div>
+      <div class="tuile-label">Frais Pro</div>
+      <div class="tuile-desc">Notes de frais &amp; remboursements</div>
+    </div>
+  </div>
+  <div class="accueil-footer">Ver 1.0.01 &nbsp;|&nbsp; Copyright © by Lova 2026</div>
+</div>
+
+<div id="app">
+  <div class="app-header" id="appHeader">
+    <button class="btn-back" onclick="retourAccueil()">←</button>
+    <div class="app-header-titre" id="appTitre">Dépenses Perso</div>
+    <div class="app-header-mois" id="appMois"></div>
+  </div>
+  <div class="tabs-bar" id="tabsBar">
+    <button class="tab-btn active" onclick="changerTab(0)">📋 Transactions</button>
+    <button class="tab-btn" onclick="changerTab(1)">📊 Catégories &amp; Dashboard</button>
+    <button class="tab-btn" onclick="changerTab(2)">📁 Archives</button>
+  </div>
+
+  <!-- TAB 0 : TRANSACTIONS -->
+  <div class="tab-content active" id="tab0">
+    <div class="epargne-box" id="epargneBox">
+      <div class="epargne-lock">🔒</div>
+      <div class="epargne-label" id="epargneLabel">Épargne cumulée</div>
+      <div class="epargne-montant" id="epargneVal">—</div>
+      <div class="epargne-note" id="epargneNote">Premier mois — aucun report</div>
+    </div>
+    <div class="card">
+      <div class="card-titre">✏️ Nouvelle dépense</div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="saisieDate"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Montant (MGA)</label>
+        <input type="number" class="form-input" id="saisieMontant" placeholder="0"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catégorie</label>
+        <select class="form-select" id="saisieCategorie"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note / Commentaire</label>
+        <textarea class="form-textarea" id="saisieNote" placeholder="Description, remarque..."></textarea>
+      </div>
+      <button class="btn-primary" onclick="ajouterTransaction()">＋ Ajouter</button>
+    </div>
+    <div class="card">
+      <div class="card-titre">📋 Transactions du mois</div>
+      <div id="listeTransactions"></div>
+    </div>
+    <button class="btn-nouveau-mois" onclick="demanderNouveauMois()">🗓 Ouvrir un nouveau mois</button>
+  </div>
+
+  <!-- TAB 1 : CATÉGORIES & DASHBOARD (fusionné) -->
+  <div class="tab-content" id="tab1">
+    <div class="section-titre">Tableau de Bord</div>
+    <div class="dashboard-grid">
+      <div class="dash-kpi">
+        <div class="dash-kpi-label">Total Dépensé</div>
+        <div class="dash-kpi-value" id="dashTotal">—</div>
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-label" id="dashSoldeLabel">Solde Mois</div>
+        <div class="dash-kpi-value" id="dashSolde">—</div>
+      </div>
+    </div>
+    <div class="plafond-global" id="plafondGlobalBox">
+      <div class="plafond-titre">⚠️ Plafond Global — 5 300 000 MGA</div>
+      <div class="plafond-bar-bg"><div class="plafond-bar-fill" id="plafondBarFill" style="width:0%"></div></div>
+      <div class="plafond-infos">
+        <span id="plafondPct">0%</span>
+        <span id="plafondRestant">Reste : 5 300 000 MGA</span>
+      </div>
+    </div>
+    <div class="mois-precedent" id="moisPrecedentInfo">Aucun mois précédent enregistré.</div>
+
+    <div class="section-titre" style="margin-top:8px">Catégories &amp; Budget</div>
+    <div class="card">
+      <div class="card-titre">➕ Ajouter une catégorie</div>
+      <div style="display:flex;gap:10px;align-items:flex-end">
+        <div style="flex:2">
+          <label class="form-label">Nom</label>
+          <input type="text" class="form-input" id="newCatNom" placeholder="Nom catégorie"/>
+        </div>
+        <div style="flex:1">
+          <label class="form-label">Plafond MGA</label>
+          <input type="number" class="form-input" id="newCatPlafond" placeholder="0"/>
+        </div>
+        <button class="btn-primary" style="width:auto;padding:11px 16px;margin-top:17px" onclick="ajouterCategorie()">＋</button>
+      </div>
+    </div>
+    <div id="listeCategories"></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:800;color:var(--vert)" id="totalCatLabel">Total plafonds :</span>
+        <span style="font-weight:800;font-size:16px" id="totalCatMontant">0 MGA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2 : ARCHIVES -->
+  <div class="tab-content" id="tab2">
+    <div class="section-titre">Archives par mois</div>
+    <div class="form-group">
+      <label class="form-label">Sélectionner un mois</label>
+      <select class="form-select" id="archiveSelect" onchange="afficherArchive()">
+        <option value="">— Choisir un mois —</option>
+      </select>
+    </div>
+    <div id="archiveContenu"></div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-titre">📥 Export / Import</div>
+      <div class="export-btns">
+        <button class="btn-export btn-export-json" onclick="exportJSON()">⬇ JSON</button>
+        <button class="btn-export btn-export-csv" onclick="exportCSV()">⬇ CSV</button>
+      </div>
+      <div class="export-btns" style="margin-top:8px">
+        <label class="btn-export btn-export-import">
+          ⬆ Importer JSON
+          <input type="file" accept=".json" style="display:none" onchange="importJSON(event)"/>
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-titre" id="modalTitre">Confirmation</div>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" id="modalCancelBtn" onclick="fermerModal()">Annuler</button>
+      <button class="btn-modal-ok" id="modalOkBtn" onclick="confirmerModal()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDIT CAT -->
+<div class="modal-overlay" id="modalEditCat">
+  <div class="modal-box">
+    <div class="modal-titre" id="editCatTitre">Modifier</div>
+    <div class="form-group">
+      <label class="form-label">Nom</label>
+      <input type="text" class="form-input" id="editCatNom"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Plafond (MGA)</label>
+      <input type="number" class="form-input" id="editCatPlafond"/>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="fermerEditCat()">Annuler</button>
+      <button class="btn-modal-ok" id="editCatOkBtn" onclick="sauvegarderEditCat()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PLAFOND_GLOBAL = 5300000;
+const MOIS_NOMS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+const CATS_PERSO = [
+  {nom:'Crédit phone',plafond:10000},{nom:'Ecolage Lovasoa',plafond:40000},
+  {nom:'Ecolage Lovasoa L6',plafond:40000},{nom:'Ecolage Marmailles',plafond:130000},
+  {nom:'Ecolage Taekwondo',plafond:20000},{nom:'Essence en ville',plafond:120000},
+  {nom:'Fanamboarana trano',plafond:1000000},{nom:'Gaz',plafond:33333,cumul:true},
+  {nom:'Imprévu',plafond:500000},{nom:'Internet',plafond:20000},
+  {nom:'JIRAMA',plafond:250000},{nom:'Karama Ando',plafond:200000},
+  {nom:'Karama bebeNoro',plafond:120000},{nom:'Karama Tsiaro',plafond:70000},
+  {nom:'Loka sy goutter',plafond:900000},{nom:'Netflix',plafond:36000},
+  {nom:'Remboursement Banque',plafond:1200000},{nom:'Vary',plafond:150000}
+];
+
+const CATS_PRO = [
+  {nom:'Montant Réel',plafond:0},
+  {nom:'Note de Frais',plafond:0},
+  {nom:'Autres Consommations',plafond:0}
+];
+
+let mod = 'perso';
+let modalCb = null;
+let editIdx = -1;
+let pendingDeleteId = null;
+let pendingDeleteType = null;
+
+const cle = s => `dpp_${mod}_${s}`;
+
+function getData() {
+  const raw = localStorage.getItem(cle('data'));
+  if (raw) {
+    try { return JSON.parse(raw); } catch(e) {}
+  }
+  const today = new Date();
+  const moisCle = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+  return {
+    moisActuel: moisCle,
+    epargne: 0,
+    premier: true,
+    categories: JSON.parse(JSON.stringify(mod === 'perso' ? CATS_PERSO : CATS_PRO)),
+    gazCumul: 0,
+    mois: {}
+  };
+}
+
+function save(d) { localStorage.setItem(cle('data'), JSON.stringify(d)); }
+
+function moisLabel(c) {
+  const [y,m] = c.split('-');
+  return MOIS_NOMS[parseInt(m)-1] + ' ' + y;
+}
+
+function fmt(n) { return new Intl.NumberFormat('fr-MG').format(Math.round(n)) + ' MGA'; }
+
+function moisPrec(c) {
+  const [y,m] = c.split('-').map(Number);
+  return m===1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
+}
+
+function alarmInfo(ratio) {
+  if (ratio >= 1)   return {cls:'alarm-rouge-vif', fill:'rouge-vif'};
+  if (ratio >= 0.8) return {cls:'alarm-rouge',     fill:'rouge'};
+  if (ratio >= 0.7) return {cls:'alarm-orange',    fill:'orange'};
+  return {cls:'', fill:''};
+}
+
+// ── NAVIGATION ──────────────────────────────────────────────
+function ouvrirModule(m) {
+  mod = m;
+  document.getElementById('accueil').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  const isPro = m === 'pro';
+  ['appHeader','tabsBar'].forEach(id => document.getElementById(id).classList.toggle('pro-mode', isPro));
+  document.body.classList.toggle('pro-mode', isPro);
+  document.getElementById('appTitre').textContent = isPro ? 'Frais Pro' : 'Dépenses Perso';
+  document.getElementById('epargneLabel').textContent = isPro ? 'Report cumulé' : 'Épargne cumulée';
+  document.getElementById('plafondGlobalBox').style.display = isPro ? 'none' : '';
+  document.getElementById('dashSoldeLabel').textContent = isPro ? 'Par catégorie' : 'Solde Mois';
+  changerTab(0);
+  init();
+}
+
+function retourAccueil() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('accueil').style.display = 'flex';
+}
+
+function changerTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.tab-content').forEach((c,i) => c.classList.toggle('active', i===idx));
+  if (idx === 1) { renderDash(); renderCats(); }
+  if (idx === 2) renderArchives();
+}
+
+// ── INIT ────────────────────────────────────────────────────
+function init() {
+  const d = getData();
+  if (!d.mois[d.moisActuel]) {
+    d.mois[d.moisActuel] = {transactions:[], totalDepense:0, solde:0};
+  }
+  save(d);
+  document.getElementById('appMois').textContent = moisLabel(d.moisActuel);
+  const today = new Date();
+  document.getElementById('saisieDate').value = today.toISOString().split('T')[0];
+  renderEpargne(d);
+  renderTrans(d);
+  renderCatSel(d);
+}
+
+// ── ÉPARGNE ─────────────────────────────────────────────────
+function renderEpargne(d) {
+  const el = document.getElementById('epargneVal');
+  const note = document.getElementById('epargneNote');
+  if (d.premier && d.epargne === 0) {
+    el.textContent = '—';
+    note.textContent = 'Premier mois — aucun report';
+  } else {
+    el.textContent = fmt(d.epargne);
+    note.textContent = mod === 'perso' ? 'Épargne accumulée depuis le début' : 'Montant reporté des mois précédents';
+  }
+}
+
+// ── CATÉGORIES ───────────────────────────────────────────────
+function renderCatSel(d) {
+  const sel = document.getElementById('saisieCategorie');
+  sel.innerHTML = '';
+  d.categories.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.nom; o.textContent = c.nom;
+    sel.appendChild(o);
+  });
+}
+
+function catDepense(d, nom) {
+  const mois = d.mois[d.moisActuel];
+  if (!mois) return 0;
+  return mois.transactions.filter(t => t.categorie === nom).reduce((s,t) => s+t.montant, 0);
+}
+
+function plafondEffectif(d, cat) {
+  return (cat.cumul && mod === 'perso') ? cat.plafond + (d.gazCumul||0) : cat.plafond;
+}
+
+function renderCats() {
+  const d = getData();
+  const liste = document.getElementById('listeCategories');
+  liste.innerHTML = '';
+  let total = 0;
+  d.categories.forEach((cat, idx) => {
+    const plaf = plafondEffectif(d, cat);
+    const dep = catDepense(d, cat.nom);
+    const reste = plaf - dep;
+    const ratio = plaf > 0 ? dep/plaf : 0;
+    const pct = Math.min(ratio*100, 100);
+    const a = alarmInfo(ratio);
+    total += cat.plafond;
+    const div = document.createElement('div');
+    div.className = `cat-item ${a.cls}`;
+    div.innerHTML = `
+      <div class="cat-header">
+        <span class="cat-nom">${cat.nom}${cat.cumul?' 🔄':''}</span>
+        <span class="cat-plafond">Plafond : ${fmt(plaf)}</span>
+      </div>
+      <div class="cat-progress-bg"><div class="cat-progress-fill ${a.fill}" style="width:${pct}%"></div></div>
+      <div class="cat-stats">
+        <span class="cat-depense">Dépensé : ${fmt(dep)}</span>
+        <span class="cat-reste ${reste<0?'negatif':''}">Reste : ${fmt(reste)}</span>
+      </div>
+      <div class="cat-footer">
+        <button class="btn-sm btn-edit" onclick="ouvrirEditCat(${idx})">✏️ Modifier</button>
+        <button class="btn-sm btn-delete" onclick="supprimerCat(${idx})">🗑 Supprimer</button>
+      </div>`;
+    liste.appendChild(div);
+  });
+  document.getElementById('totalCatMontant').textContent = fmt(total);
+}
+
+function ajouterCategorie() {
+  const nom = document.getElementById('newCatNom').value.trim();
+  const plafond = parseInt(document.getElementById('newCatPlafond').value)||0;
+  if (!nom) { toast('Entrez un nom', 'rouge'); return; }
+  const d = getData();
+  if (d.categories.find(c => c.nom.toLowerCase()===nom.toLowerCase())) { toast('Déjà existante','rouge'); return; }
+  d.categories.push({nom, plafond});
+  d.categories.sort((a,b) => a.nom.localeCompare(b.nom));
+  save(d);
+  document.getElementById('newCatNom').value = '';
+  document.getElementById('newCatPlafond').value = '';
+  renderCats(); renderCatSel(d);
+  toast('Catégorie ajoutée ✓');
+}
+
+function ouvrirEditCat(idx) {
+  editIdx = idx;
+  const d = getData();
+  const cat = d.categories[idx];
+  document.getElementById('editCatNom').value = cat.nom;
+  document.getElementById('editCatPlafond').value = cat.plafond;
+  document.getElementById('editCatTitre').textContent = 'Modifier : ' + cat.nom;
+  document.getElementById('editCatOkBtn').style.background = mod==='pro' ? 'var(--orange)' : 'var(--vert)';
+  document.getElementById('modalEditCat').classList.add('active');
+}
+
+function fermerEditCat() { document.getElementById('modalEditCat').classList.remove('active'); editIdx=-1; }
+
+function sauvegarderEditCat() {
+  const nom = document.getElementById('editCatNom').value.trim();
+  const plafond = parseInt(document.getElementById('editCatPlafond').value)||0;
+  if (!nom) { toast('Nom requis','rouge'); return; }
+  const d = getData();
+  const ancien = d.categories[editIdx].nom;
+  d.categories[editIdx].nom = nom;
+  d.categories[editIdx].plafond = plafond;
+  Object.values(d.mois).forEach(m => m.transactions.forEach(t => { if(t.categorie===ancien) t.categorie=nom; }));
+  save(d);
+  fermerEditCat(); renderCats(); renderCatSel(d);
+  toast('Modifié ✓');
+}
+
+function supprimerCat(idx) { supprimerCatConfirm(idx); }
+
+// ── TRANSACTIONS ─────────────────────────────────────────────
+function ajouterTransaction() {
+  const date = document.getElementById('saisieDate').value;
+  const montant = parseFloat(document.getElementById('saisieMontant').value);
+  const categorie = document.getElementById('saisieCategorie').value;
+  const note = document.getElementById('saisieNote').value.trim();
+
+  if (!date || !montant || isNaN(montant) || montant <= 0) {
+    toast('Date et montant requis', 'rouge'); return;
+  }
+
+  const d = getData();
+  const moisData = d.mois[d.moisActuel];
+  moisData.transactions.push({id: Date.now(), date, montant, categorie, note});
+  moisData.transactions.sort((a,b) => new Date(b.date)-new Date(a.date));
+  moisData.totalDepense = moisData.transactions.reduce((s,t) => s+t.montant, 0);
+  if (mod === 'perso') moisData.solde = PLAFOND_GLOBAL - moisData.totalDepense;
+  save(d);
+
+  verifierAlarmes(d, categorie);
+
+  document.getElementById('saisieMontant').value = '';
+  document.getElementById('saisieNote').value = '';
+  renderTrans(d);
+  toast('Transaction ajoutée ✓');
+}
+
+function verifierAlarmes(d, nomCat) {
+  const cat = d.categories.find(c => c.nom === nomCat);
+  if (cat) {
+    const plaf = plafondEffectif(d, cat);
+    if (plaf > 0) {
+      const dep = catDepense(d, nomCat);
+      const r = dep / plaf;
+      if (r >= 0.7) {
+        let msg = r>=1
+          ? `🚨 DÉPASSEMENT ! "${nomCat}" a dépassé son plafond de ${fmt(plaf)}.`
+          : r>=0.8
+            ? `🔴 "${nomCat}" a atteint ${Math.round(r*100)}% de son plafond.`
+            : `🟠 "${nomCat}" a atteint ${Math.round(r*100)}% de son plafond.`;
+        alerte('⚠️ Alerte Catégorie', msg);
+        return;
+      }
+    }
+  }
+  if (mod === 'perso') {
+    const total = d.mois[d.moisActuel].totalDepense;
+    const r = total / PLAFOND_GLOBAL;
+    if (r >= 0.7) {
+      let msg = r>=1
+        ? `🚨 DÉPASSEMENT GLOBAL ! Total dépasses ${fmt(PLAFOND_GLOBAL)} !`
+        : r>=0.8
+          ? `🔴 Total dépenses : ${Math.round(r*100)}% du plafond global.`
+          : `🟠 Total dépenses : ${Math.round(r*100)}% du plafond global.`;
+      alerte('⚠️ Alerte Budget Global', msg);
+    }
+  }
+}
+
+function renderTrans(d) {
+  const moisData = d.mois[d.moisActuel];
+  const liste = document.getElementById('listeTransactions');
+  if (!moisData || moisData.transactions.length === 0) {
+    liste.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><div style="font-size:14px;color:var(--gris)">Aucune transaction ce mois-ci</div></div>';
+    return;
+  }
+  liste.innerHTML = '';
+  moisData.transactions.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'transaction-item';
+    const tid = t.id;
+    div.innerHTML = `
+      <div class="trans-categorie-badge" title="${t.categorie}">${t.categorie}</div>
+      <div class="trans-info">
+        <div class="trans-libelle">${t.note || '—'}</div>
+        <div class="trans-date">${fmtDate(t.date)}</div>
+      </div>
+      <div class="trans-montant">−${fmt(t.montant)}</div>
+      <button class="btn-icon" title="Supprimer">🗑</button>`;
+    // Attacher l'événement directement sur le bouton pour éviter tout problème de scope
+    div.querySelector('button').addEventListener('click', () => supprimerTrans(tid));
+    liste.appendChild(div);
+  });
+}
+
+function supprimerTrans(id) {
+  pendingDeleteId = id;
+  pendingDeleteType = 'trans';
+  modal('🗑 Supprimer', 'Supprimer cette transaction ?', true, executerSuppression);
+}
+
+function supprimerCatConfirm(idx) {
+  pendingDeleteId = idx;
+  pendingDeleteType = 'cat';
+  const d = getData();
+  const nom = d.categories[idx] ? d.categories[idx].nom : '?';
+  modal('🗑 Supprimer', `Supprimer "${nom}" ?`, true, executerSuppression);
+}
+
+function executerSuppression() {
+  if (pendingDeleteType === 'trans') {
+    const id = pendingDeleteId;
+    const d = getData();
+    const moisData = d.mois[d.moisActuel];
+    moisData.transactions = moisData.transactions.filter(t => t.id !== id);
+    moisData.totalDepense = moisData.transactions.reduce((s,t) => s+t.montant, 0);
+    if (mod === 'perso') moisData.solde = PLAFOND_GLOBAL - moisData.totalDepense;
+    save(d);
+    renderTrans(d);
+    toast('Transaction supprimée');
+  } else if (pendingDeleteType === 'cat') {
+    const idx = pendingDeleteId;
+    const d = getData();
+    d.categories.splice(idx, 1);
+    save(d);
+    renderCats();
+    renderCatSel(d);
+    toast('Catégorie supprimée');
+  }
+  pendingDeleteId = null;
+  pendingDeleteType = null;
+}
+
+function fmtDate(s) {
+  if (!s) return '';
+  const [y,m,j] = s.split('-');
+  return `${j}/${m}/${y}`;
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────
+function renderDash() {
+  const d = getData();
+  const moisData = d.mois[d.moisActuel];
+  const total = moisData ? moisData.totalDepense : 0;
+  document.getElementById('dashTotal').textContent = fmt(total);
+
+  if (mod === 'perso') {
+    const solde = PLAFOND_GLOBAL - total;
+    const elSolde = document.getElementById('dashSolde');
+    elSolde.textContent = fmt(solde);
+    elSolde.className = `dash-kpi-value ${solde<0?'rouge':''}`;
+    const r = total/PLAFOND_GLOBAL;
+    const pct = Math.min(r*100, 100);
+    const a = alarmInfo(r);
+    const fill = document.getElementById('plafondBarFill');
+    fill.style.width = pct + '%';
+    fill.className = `plafond-bar-fill ${a.fill}`;
+    document.getElementById('plafondPct').textContent = Math.round(pct) + '%';
+    document.getElementById('plafondRestant').textContent = `Reste : ${fmt(PLAFOND_GLOBAL-total)}`;
+  } else {
+    document.getElementById('dashSolde').textContent = '—';
+  }
+
+  // Mois précédent
+  const mpCle = moisPrec(d.moisActuel);
+  const info = document.getElementById('moisPrecedentInfo');
+  if (mpCle && d.mois[mpCle]) {
+    const mp = d.mois[mpCle];
+    const s = mod==='perso' ? PLAFOND_GLOBAL-mp.totalDepense : (mp.solde||0);
+    info.innerHTML = `📅 <strong>${moisLabel(mpCle)} :</strong> Total dépensé ${fmt(mp.totalDepense)}, Solde ${fmt(s)}`;
+  } else {
+    info.textContent = 'Aucun mois précédent enregistré.';
+  }
+}
+
+// ── NOUVEAU MOIS ─────────────────────────────────────────────
+function demanderNouveauMois() {
+  const d = getData();
+  modal('🗓 Nouveau mois', `Clôturer ${moisLabel(d.moisActuel)} et ouvrir le suivant ?`, true, ouvrirNouveauMois);
+}
+
+function ouvrirNouveauMois() {
+  const d = getData();
+  const mc = d.mois[d.moisActuel];
+  const totalDep = mc ? mc.totalDepense : 0;
+
+  let soldeMois;
+  if (mod === 'perso') {
+    soldeMois = PLAFOND_GLOBAL - totalDep;
+  } else {
+    soldeMois = d.categories.reduce((s,cat) => {
+      const plaf = plafondEffectif(d, cat);
+      const dep = catDepense(d, cat.nom);
+      return s + Math.max(0, plaf-dep);
+    }, 0);
+  }
+
+  if (mc) mc.solde = soldeMois;
+  d.epargne = (d.epargne||0) + soldeMois;
+  d.premier = false;
+
+  if (mod === 'perso') {
+    const gaz = d.categories.find(c => c.nom==='Gaz' && c.cumul);
+    if (gaz) {
+      const gazDep = catDepense(d, 'Gaz');
+      d.gazCumul = (d.gazCumul||0) + Math.max(0, gaz.plafond - gazDep);
+    }
+  }
+
+  const [y,m] = d.moisActuel.split('-').map(Number);
+  const nm = m===12?1:m+1, ny = m===12?y+1:y;
+  const newCle = `${ny}-${String(nm).padStart(2,'0')}`;
+  d.moisActuel = newCle;
+  d.mois[newCle] = {transactions:[], totalDepense:0, solde:0};
+  save(d);
+
+  document.getElementById('appMois').textContent = moisLabel(newCle);
+  renderEpargne(d); renderTrans(d); renderCatSel(d);
+  changerTab(0);
+  toast(`Nouveau mois : ${moisLabel(newCle)} ✓`);
+}
+
+// ── ARCHIVES ─────────────────────────────────────────────────
+function renderArchives() {
+  const d = getData();
+  const sel = document.getElementById('archiveSelect');
+  sel.innerHTML = '<option value="">— Choisir un mois —</option>';
+  Object.keys(d.mois).sort().reverse().forEach(c => {
+    const o = document.createElement('option');
+    o.value = c;
+    o.textContent = moisLabel(c) + (c===d.moisActuel?' (en cours)':'');
+    sel.appendChild(o);
+  });
+  document.getElementById('archiveContenu').innerHTML = '';
+}
+
+function afficherArchive() {
+  const cle = document.getElementById('archiveSelect').value;
+  const contenu = document.getElementById('archiveContenu');
+  if (!cle) { contenu.innerHTML=''; return; }
+  const d = getData();
+  const moisData = d.mois[cle];
+  if (!moisData) { contenu.innerHTML='<div class="empty-state"><div class="empty-state-icon">📭</div></div>'; return; }
+
+  const total = moisData.totalDepense;
+  const solde = mod==='perso' ? PLAFOND_GLOBAL-total : (moisData.solde||0);
+
+  let html = `<div class="archive-resume">
+    <div class="archive-resume-titre">📅 ${moisLabel(cle)}</div>
+    <div class="archive-resume-ligne"><span>Total dépensé</span><span><strong>${fmt(total)}</strong></span></div>
+    <div class="archive-resume-ligne"><span>Solde</span><span><strong>${fmt(solde)}</strong></span></div>
+    <div class="archive-resume-ligne"><span>Transactions</span><span><strong>${moisData.transactions.length}</strong></span></div>
+  </div>`;
+
+  if (mod === 'pro') {
+    html += `<div class="archive-resume" style="margin-top:-8px"><div class="archive-resume-titre">Par catégorie</div>`;
+    d.categories.forEach(cat => {
+      const dep = moisData.transactions.filter(t=>t.categorie===cat.nom).reduce((s,t)=>s+t.montant,0);
+      if (dep>0) html += `<div class="archive-resume-ligne"><span>${cat.nom}</span><span>${fmt(dep)}</span></div>`;
+    });
+    html += '</div>';
+  }
+
+  html += '<div class="card"><div class="card-titre">Détail</div>';
+  if (moisData.transactions.length === 0) {
+    html += '<div class="empty-state"><div class="empty-state-icon">📭</div></div>';
+  } else {
+    moisData.transactions.forEach(t => {
+      html += `<div class="transaction-item">
+        <div class="trans-categorie-badge">${t.categorie}</div>
+        <div class="trans-info">
+          <div class="trans-libelle">${t.note||'—'}</div>
+          <div class="trans-date">${fmtDate(t.date)}</div>
+        </div>
+        <div class="trans-montant">−${fmt(t.montant)}</div>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  contenu.innerHTML = html;
+}
+
+// ── EXPORT / IMPORT ──────────────────────────────────────────
+function exportJSON() {
+  const d = getData();
+  telecharger(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}), `dpp-${mod}-${d.moisActuel}.json`);
+  toast('JSON téléchargé ✓');
+}
+
+function exportCSV() {
+  const d = getData();
+  let csv = 'Mois;Date;Catégorie;Montant MGA;Note\n';
+  Object.entries(d.mois).sort().forEach(([c,m]) => {
+    m.transactions.forEach(t => {
+      csv += `"${moisLabel(c)}";"${t.date}";"${t.categorie}";"${t.montant}";"${t.note||''}"\n`;
+    });
+  });
+  telecharger(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}), `dpp-${mod}-export.csv`);
+  toast('CSV téléchargé ✓');
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      modal('⬆ Importer', 'Remplacer toutes les données ?', true, () => {
+        save(data); init(); toast('Import réussi ✓');
+      });
+    } catch { toast('Fichier invalide','rouge'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function telecharger(blob, nom) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=nom; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── MODALES ──────────────────────────────────────────────────
+function modal(titre, msg, avecCancel, cb) {
+  document.getElementById('modalTitre').textContent = titre;
+  document.getElementById('modalTitre').className = 'modal-titre';
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('modalOkBtn').textContent = 'Confirmer';
+  document.getElementById('modalOkBtn').className = 'btn-modal-ok';
+  document.getElementById('modalCancelBtn').style.display = avecCancel ? '' : 'none';
+  modalCb = cb;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function alerte(titre, msg) {
+  document.getElementById('modalTitre').textContent = titre;
+  document.getElementById('modalTitre').className = 'modal-titre alerte';
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('modalOkBtn').textContent = 'OK';
+  document.getElementById('modalOkBtn').className = 'btn-modal-ok danger';
+  document.getElementById('modalCancelBtn').style.display = 'none';
+  modalCb = null;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function fermerModal() { document.getElementById('modalOverlay').classList.remove('active'); modalCb=null; }
+function confirmerModal() { fermerModal(); if(modalCb) modalCb(); }
+
+// ── TOAST ────────────────────────────────────────────────────
+function toast(msg, type='vert') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── PWA ──────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+document.getElementById('accueil').style.display = 'flex';
+document.getElementById('app').style.display = 'none';
+</script>
+</body>
+</html>
